@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="ru" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skill-Guide · твои скиллы и /команды</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<style>
+  /* Издательский стиль: кремовая бумага, чернила-синь, бордо; Lora + Manrope */
+  :root {
+    --bg: #F3EEE3; --surface: #FBF8F1; --surface-2: #F0E9DB; --ink: #211E19;
+    --muted: #6B6357; --faint: #9C947F; --line: #E2DACA; --accent: #26408B;
+    --accent-soft: #DFE4F2; --olive: #5E7A54; --olive-soft: #E2E8D8;
+    --codex: #8A3A46; --codex-soft: #F1E0E2;
+    --shadow: 0 1px 2px rgba(34,31,26,.05), 0 6px 20px rgba(34,31,26,.05);
+    --mono: "JetBrains Mono", ui-monospace, "SF Mono", "Menlo", "Consolas", monospace;
+    --sans: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --serif: "Lora", Georgia, "Times New Roman", serif;
+  }
+  /* Светлая — тема по умолчанию. Тёмная включается только явно ([data-theme="dark"]),
+     на онлайн-версии — переключателем темы. Авто-переключение по системе отключено. */
+  :root[data-theme="dark"] {
+    --bg: #1B1813; --surface: #232019; --surface-2: #2A2620; --ink: #ECE5D6;
+    --muted: #ADA48D; --faint: #857B67; --line: #372F25; --accent: #93A8E6;
+    --accent-soft: #262C3B; --olive: #A0B67F; --olive-soft: #262B1E;
+    --codex: #DB94A0; --codex-soft: #382026;
+    --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 20px rgba(0,0,0,.26);
+  }
+  :root[data-theme="light"] {
+    --bg: #F3EEE3; --surface: #FBF8F1; --surface-2: #F0E9DB; --ink: #211E19;
+    --muted: #6B6357; --faint: #9C947F; --line: #E2DACA; --accent: #26408B;
+    --accent-soft: #DFE4F2; --olive: #5E7A54; --olive-soft: #E2E8D8;
+    --codex: #8A3A46; --codex-soft: #F1E0E2;
+    --shadow: 0 1px 2px rgba(34,31,26,.05), 0 6px 20px rgba(34,31,26,.05);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--sans); line-height: 1.5; -webkit-font-smoothing: antialiased;
+  }
+  .mono { font-family: var(--mono); }
+  a { color: inherit; }
+
+  /* ---------- header ---------- */
+  header {
+    position: sticky; top: 0; z-index: 30;
+    background: color-mix(in srgb, var(--bg) 93%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .head-inner { max-width: 1200px; margin: 0 auto; padding: 18px 22px 14px; }
+  .brand {
+    font-family: var(--sans); font-size: 11.5px; letter-spacing: .2em;
+    text-transform: uppercase; color: var(--accent); font-weight: 600;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .brand::after { content: ""; flex: 0 0 34px; height: 1px; background: var(--accent); opacity: .5; }
+  h1 {
+    font-family: var(--serif); font-size: clamp(26px, 4vw, 38px);
+    margin: 8px 0 4px; font-weight: 600; letter-spacing: -.01em; line-height: 1.1; text-wrap: balance;
+  }
+  .sub { color: var(--muted); font-size: 14.5px; line-height: 1.55; margin: 0 0 16px; max-width: 64ch; }
+
+  .search-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .search { flex: 1 1 280px; position: relative; }
+  .search input {
+    width: 100%; font-size: 15px; font-family: var(--sans);
+    padding: 12px 36px 12px 38px; background: var(--surface); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow);
+  }
+  .search input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+  .search input::placeholder { color: var(--faint); }
+  .search .ic { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--faint); pointer-events: none; }
+  .search kbd {
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    font-family: var(--mono); font-size: 11px; color: var(--faint);
+    border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; background: var(--bg);
+  }
+  .sortsel {
+    font-family: var(--mono); font-size: 12.5px; color: var(--ink);
+    background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+    padding: 9px 11px; box-shadow: var(--shadow); cursor: pointer;
+  }
+  .count { font-family: var(--mono); font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+
+  /* ---------- тонкие тематические скроллбары (вместо системных «как в старом Windows») ---------- */
+  * { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb {
+    background: var(--line); border-radius: 999px;
+    border: 3px solid transparent; background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover { background: var(--faint); background-clip: padding-box; }
+  ::-webkit-scrollbar-corner { background: transparent; }
+
+  /* ---------- layout ---------- */
+  .layout { max-width: 1200px; margin: 0 auto; padding: 22px 22px 90px; display: grid; grid-template-columns: 246px 1fr; gap: 28px; }
+  @media (max-width: 860px) { .layout { grid-template-columns: 1fr; gap: 14px; } }
+
+  /* ---------- facet rail ---------- */
+  .rail { position: sticky; top: 128px; align-self: start; display: flex; flex-direction: column; gap: 16px; max-height: calc(100vh - 150px); overflow-y: auto; padding-right: 6px; scrollbar-color: transparent transparent; transition: scrollbar-color .2s; }
+  .rail:hover { scrollbar-color: var(--line) transparent; }
+  .rail::-webkit-scrollbar-thumb { background: transparent; }
+  .rail:hover::-webkit-scrollbar-thumb { background: var(--line); }
+  @media (max-width: 860px) {
+    .rail { position: static; max-height: none; overflow: visible; }
+    .rail-toggle { display: flex; }
+    .rail.collapsed .facet-groups { display: none; }
+  }
+  .rail-toggle { display: none; align-items: center; justify-content: space-between;
+    font-family: var(--mono); font-size: 13px; padding: 10px 12px; cursor: pointer;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 9px; box-shadow: var(--shadow); }
+  .facet-groups { display: flex; flex-direction: column; gap: 16px; }
+
+  .quick { display: flex; flex-direction: column; gap: 7px; }
+  .quick button, .reset {
+    font-family: var(--mono); font-size: 12.5px; text-align: left; cursor: pointer;
+    padding: 9px 11px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--surface); color: var(--ink); box-shadow: var(--shadow);
+    display: flex; align-items: center; gap: 8px; transition: background .12s, color .12s, border-color .12s;
+  }
+  .quick button[aria-pressed="true"] { background: var(--accent); color: #FFF7EC; border-color: var(--accent); }
+  .quick button .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
+  .quick button[aria-pressed="true"] .dot { background: #FFF7EC; }
+  .reset { justify-content: center; color: var(--muted); }
+  .reset:hover { color: var(--accent); border-color: var(--accent); }
+
+  .facet h3 {
+    font-family: var(--mono); font-size: 11px; letter-spacing: .12em; text-transform: uppercase;
+    color: var(--faint); margin: 0 0 8px; font-weight: 600;
+  }
+  .opt {
+    display: flex; align-items: center; gap: 9px; padding: 6px 8px; border-radius: 7px;
+    cursor: pointer; font-size: 13.5px; line-height: 1.35; color: var(--muted); user-select: none;
+  }
+  .opt:hover { color: var(--ink); background: var(--surface); }
+  .opt input { display: none; }
+  .opt .box {
+    width: 15px; height: 15px; border-radius: 4px; border: 1.5px solid var(--line);
+    flex: none; display: grid; place-items: center; background: var(--surface);
+  }
+  .opt input:checked + .box { background: var(--accent); border-color: var(--accent); }
+  .opt input:checked + .box::after { content: "✓"; color: #FFF7EC; font-size: 10px; font-weight: 700; }
+  .opt input:checked ~ .lab { color: var(--ink); font-weight: 500; }
+  .opt .lab { flex: 1; }
+  .opt .n { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+  .opt .swatch { width: 9px; height: 9px; border-radius: 2px; flex: none; }
+
+  /* ---------- results ---------- */
+  .results { min-width: 0; }
+  .active-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+  .active-chips:empty { display: none; }
+  .achip {
+    font-family: var(--mono); font-size: 11.5px; padding: 4px 8px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent); border: 1px solid transparent;
+    display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  }
+  .achip .x { font-weight: 700; opacity: .7; }
+  .achip:hover .x { opacity: 1; }
+
+  .cat { margin-bottom: 30px; scroll-margin-top: 130px; }
+  .cat-head { display: flex; align-items: baseline; gap: 11px; padding-bottom: 8px; margin-bottom: 13px; border-bottom: 1px solid var(--line); }
+  .cat-emoji { font-size: 18px; }
+  .cat-title { font-family: var(--serif); font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+  .cat-desc { color: var(--muted); font-size: 12.5px; }
+  .cat-n { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--faint); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 11px; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 11px;
+    padding: 13px 14px 11px; box-shadow: var(--shadow);
+    display: flex; flex-direction: column; gap: 7px;
+  }
+  .card.star { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+  .card-top { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .name { font-family: var(--mono); font-size: 13.5px; font-weight: 600; color: var(--ink); }
+  .name .cmd { color: var(--accent); }
+  .spacer { flex: 1; }
+
+  .pill {
+    font-family: var(--mono); font-size: 10px; letter-spacing: .03em; font-weight: 600;
+    padding: 2px 7px; border-radius: 999px; white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .pill.claude { background: var(--accent-soft); color: var(--accent); }
+  .pill.codex  { background: var(--codex-soft); color: var(--codex); }
+  .pill.both   { background: var(--olive-soft); color: var(--olive); }
+  .pill.core   { background: var(--accent-soft); color: var(--accent); }
+  .pill.aux    { background: transparent; color: var(--faint); border: 1px solid var(--line); }
+  .pill.type   { background: transparent; color: var(--muted); border: 1px dashed var(--line); }
+  .pill.upd    { background: var(--codex-soft); color: var(--codex); cursor: help; }
+  .pill.uses   { background: transparent; color: var(--muted); border: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+
+  .src .ok { color: var(--olive); font-weight: 700; }
+  .src .warn { color: #B4530980; }
+
+  .banner {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    background: var(--codex-soft); border: 1px solid color-mix(in srgb, var(--codex) 30%, var(--line));
+    border-radius: 10px; padding: 12px 15px; margin-bottom: 16px;
+    font-size: 13.5px; color: var(--ink);
+  }
+  .banner:empty { display: none; }
+  .banner b { color: var(--codex); font-family: var(--mono); }
+  .banner .go { margin-left: auto; font-family: var(--mono); font-size: 12px; color: var(--codex); cursor: pointer; border: 1px solid var(--codex); border-radius: 7px; padding: 5px 10px; background: transparent; }
+  .banner .go + .go { margin-left: 8px; }
+  .banner .go.primary { background: var(--codex); color: #FFF; }
+  .banner .go.primary:disabled { opacity: .65; cursor: default; }
+  .banner .go:hover { background: color-mix(in srgb, var(--codex) 12%, transparent); }
+  .banner .go.primary:hover { background: color-mix(in srgb, var(--codex) 88%, #000); }
+  .banner code { font-family: var(--mono); font-size: 12px; background: var(--bg); padding: 1px 5px; border-radius: 4px; }
+  .updlog {
+    display: none; margin: 0 0 16px; padding: 12px 14px;
+    font-family: var(--mono); font-size: 12px; line-height: 1.5; color: var(--ink);
+    background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px;
+    max-height: 260px; overflow: auto; white-space: pre-wrap; word-break: break-word;
+    box-shadow: var(--shadow);
+  }
+
+  .desc { font-size: 13.75px; line-height: 1.55; color: var(--ink); margin: 0; }
+  .when { font-size: 12.5px; line-height: 1.5; color: var(--muted); margin: 0; padding-top: 7px; border-top: 1px dashed var(--line); }
+  .when b { color: var(--olive); font-weight: 600; font-family: var(--mono); font-size: 10.5px; letter-spacing: .03em; }
+  .when:empty { display: none; }
+  .how { font-size: 12.5px; line-height: 1.5; color: var(--muted); margin: 3px 0 0; }
+  .how b { color: var(--accent); font-weight: 600; font-family: var(--mono); font-size: 10.5px; letter-spacing: .03em; }
+  .how:empty { display: none; }
+  .pill.upd { cursor: pointer; }
+  .pill.upd:hover { filter: brightness(0.96); }
+
+  .popover {
+    position: fixed; z-index: 60; max-width: 330px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 10px 34px rgba(0,0,0,.20); padding: 15px 16px 16px;
+    font-size: 13px; color: var(--ink); line-height: 1.5;
+  }
+  .popover[hidden] { display: none; }
+  .popover h4 { margin: 0 6px 10px 0; font-family: var(--serif); font-size: 16px; font-weight: 600; }
+  .popover ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 7px; }
+  .popover li::marker { color: var(--accent); font-weight: 700; }
+  .popover code { font-family: var(--mono); font-size: 12px; background: var(--surface-2); padding: 1px 6px; border-radius: 5px; }
+  .popover .pclose { position: absolute; top: 9px; right: 11px; cursor: pointer; color: var(--faint); font-size: 17px; line-height: 1; border: 0; background: none; }
+  .popover .pclose:hover { color: var(--ink); }
+  .src {
+    font-family: var(--mono); font-size: 11px; color: var(--faint);
+    display: inline-flex; align-items: center; gap: 5px; text-decoration: none; margin-top: 1px;
+  }
+  a.src:hover { color: var(--accent); }
+  a.src .gh { width: 12px; height: 12px; }
+  .card-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 1px; }
+  .card-foot .src { margin-top: 0; }
+  .card-foot .pill.upd { margin-left: auto; }
+
+  .empty { text-align: center; color: var(--muted); padding: 70px 0; font-family: var(--mono); display: none; }
+  footer { border-top: 1px solid var(--line); max-width: 1200px; margin: 0 auto; padding: 20px 22px 40px; color: var(--faint); font-size: 12px; font-family: var(--mono); }
+  footer b { color: var(--muted); }
+
+  mark { background: color-mix(in srgb, var(--accent) 32%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; }
+  .name,.when,.card,details { overflow-wrap:anywhere; min-width:0 }
+  .grid {grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr))}
+  #inventory {margin-bottom:20px; font-size:14px; line-height:1.55; color:var(--muted)}
+  #inventory details {padding:10px 0;border-bottom:1px solid var(--line)}
+  summary {cursor:pointer;color:var(--accent);font-weight:600}
+  .card details {font-size:13px;line-height:1.6}
+  .card-top {flex-wrap:wrap}
+  .study {line-height:1.55; font-size:13px; overflow-wrap:anywhere}
+  .study b,.study summary {color:var(--accent)}
+  .study a {color:var(--accent)}
+  .study p {margin:8px 0}
+  .study-nav {display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .study-nav button {cursor:pointer;font:inherit;border:1px solid var(--line);border-radius:8px;padding:7px 12px;color:var(--accent);background:transparent}
+  .study-nav button:hover,.study-nav button[aria-pressed=true]{background:var(--accent);color:white}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="head-inner">
+    <div class="brand">Справочник · Claude Code + Codex</div>
+    <h1>Твои навыки и плагины</h1>
+    <p class="sub">Ищи по задаче, названию навыка, плагину или проекту.</p>
+    <div class="search-row">
+      <label class="search">
+        <svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="q" type="search" placeholder="искать: пост, деплой, дизайн, видео, память…" autocomplete="off" spellcheck="false">
+        <kbd>/</kbd>
+      </label>
+      <select class="sortsel" id="sort" aria-label="Сортировка">
+        <option value="cat">по категориям</option>
+        <option value="uses">по следам за 90 дней ↓</option>
+        <option value="core">сначала отмеченные</option>
+        <option value="name">А–Я</option>
+      </select>
+      <button class="sortsel" id="theme">Сменить тему</button><span class="count" id="count"></span>
+    </div>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="rail collapsed" id="rail">
+    <div class="rail-toggle" id="railToggle">
+      <span>⚙ Фильтры</span><span id="railCount"></span>
+    </div>
+    <div class="facet-groups">
+      <div class="quick">
+        <button id="qMine" aria-pressed="false"><span class="dot"></span>Есть следы за 90 дней</button>
+        <button id="qCmd" aria-pressed="false"><span class="dot"></span>Ручной вызов</button>
+        <a class="reset" id="reset" role="button">× сбросить всё</a>
+      </div>
+      <div class="facet" id="fStatus"></div>
+      <div class="facet" id="fPlatform"></div>
+      <div class="facet" id="fCat"></div>
+      <div class="facet" id="fSource"></div>
+    </div>
+  </aside>
+
+  <main class="results">
+    <div class="banner" id="banner"></div>
+    <div id="inventory"></div><div class="active-chips" id="activeChips"></div>
+    <div id="out"></div>
+    <div class="empty" id="empty">// ничего не нашлось — попробуй другое слово или сбрось фильтры</div>
+  </main>
+</div>
+
+<footer>
+  <span id="footMeta"></span> · <b>Skill-Guide</b> · локальный снимок · обновление по запросу
+</footer>
+
+<script>/*CATALOG*/</script>
+<script>
+const SK = window.SKILLS || [];
+const META = window.SKILLS_META || { counts:{}, categories:[] };
+const CATS = META.categories || [];
+const catMap = Object.fromEntries(CATS.map(c => [c.id, c]));
+document.querySelector(".sub").textContent = META.summary;
+const inventory = document.getElementById("inventory");
+if(!SK.length) document.getElementById("empty").textContent="Навыков пока нет. Проверьте стандартные папки или добавьте проект через --project.";
+
+for(const [title,lines] of Object.entries(META.sections)){
+ const group=document.createElement("details"), label=document.createElement("summary");
+ label.textContent=title+" · "+lines.length; group.append(label);
+ for(const line of lines){ const row=document.createElement("p");row.textContent=line;group.append(row); }
+ inventory.append(group);
+}
+document.getElementById("theme").onclick=()=>{
+ const root=document.documentElement;
+ root.dataset.theme=root.dataset.theme==="dark"?"light":"dark";
+};
+const catOrder = CATS.map(c => c.id);
+
+const PLAT = {
+  claude: { lab: "Claude", cls: "claude", sw: "var(--accent)" },
+  codex:  { lab: "Codex",  cls: "codex",  sw: "var(--codex)" },
+  both:   { lab: "оба",    cls: "both",   sw: "var(--olive)" },
+};
+
+// precompute search text
+SK.forEach(s => {
+  s._t = (s.name + " " + (s.desc||"") + " " + (s.when||"") + " " + (catMap[s.cat]?.title||"") + " " + (s.source||"")+" "+(s.how||"")+" "+(s.methods||[]).join(" ")+" "+(s.installed||"")+" "+[s.study?.plain,s.study?.action,s.study?.check,s.match,s.comparison].join(" ")).toLowerCase();
+});
+
+const state = { q:"", cats:new Set(), plats:new Set(), freq:new Set(), types:new Set(), srcs:new Set(), status:new Set(), sort:"cat" };
+const FSETS = ["cats","plats","freq","types","srcs","status"];
+
+// ---- restore from hash ----
+// ---- facet building ----
+const $ = id => document.getElementById(id);
+
+function countBy(fn){ const m=Object.create(null); SK.forEach(s=>{ const k=fn(s); if(k==null)return; m[k]=(m[k]||0)+1; }); return m; }
+
+function facetGroup(el, title, key, items){
+  el.innerHTML = `<h3>${title}</h3>` + items.map(it=>`
+    <label class="opt">
+      <input type="checkbox" data-key="${key}" value="${esc(it.val)}" ${state[key].has(it.val)?"checked":""}>
+      <span class="box"></span>
+      ${it.sw?`<span class="swatch" style="background:${it.sw}"></span>`:""}
+      <span class="lab">${esc(it.lab)}</span>
+      <span class="n">${it.n}</span>
+    </label>`).join("");
+}
+
+const nUpd = SK.filter(s=>s.updatable).length;
+const nUnused = SK.filter(s=>!s.uses).length;
+const statusItems = [];
+const repeated=SK.filter(s=>s.match).length;
+if(repeated) statusItems.push({val:"copies",lab:"повторы и варианты",n:repeated});
+if(META.projects)statusItems.push({val:"project",lab:"только в проектах",n:SK.filter(s=>s.tags.includes("Только в проектах")).length});
+if(nUpd) statusItems.push({ val:"upd", lab:"🔄 есть обновление", n:nUpd });
+statusItems.push({ val:"unused", lab:"нет данных за 90 дней", n:nUnused });
+facetGroup($("fStatus"), "Статус", "status", statusItems);
+
+const platCounts = countBy(s=>s.platform);
+facetGroup($("fPlatform"), "Платформа", "plats", [
+  { val:"claude", lab:"Только Claude", n:platCounts.claude||0, sw:"var(--accent)" },
+  { val:"codex",  lab:"Только Codex",  n:platCounts.codex||0,  sw:"var(--codex)" },
+  { val:"both",   lab:"Claude + Codex", n:platCounts.both||0, sw:"var(--olive)" },
+].filter(x=>x.n));
+
+facetGroup($("fCat"), "Категория", "cats",
+  catOrder.map(id=>({ val:id, lab:(catMap[id].emoji+" "+catMap[id].title), n:SK.filter(s=>s.cat===id).length }))
+    .filter(x=>x.n)
+);
+
+const srcCounts = countBy(s=>s.source);
+facetGroup($("fSource"), "Источник", "srcs",
+  Object.entries(srcCounts).sort((a,b)=>b[1]-a[1]).map(([val,n])=>({ val, lab:val, n }))
+);
+
+// ---- filtering ----
+function passes(s){
+  if(state.q && !s._t.includes(state.q)) return false;
+  if(state.cats.size && !state.cats.has(s.cat)) return false;
+  if(state.plats.size && !state.plats.has(s.platform)) return false;
+  if(state.freq.size && !state.freq.has(s.core?"core":"aux")) return false;
+  if(state.types.size && !state.types.has((s.tags?.includes("Ручной вызов")||s.cmd)?"cmd":"auto")) return false;
+  if(state.srcs.size && !state.srcs.has(s.source)) return false;
+  if(state.status.size){
+    if(state.status.has("study") && !s.study)return false;
+    if(state.status.has("copies") && !s.match)return false;
+    if(state.status.has("upd") && !s.updatable) return false;
+    if(state.status.has("project") && !s.tags?.includes("Только в проектах"))return false;
+    if(state.status.has("unused") && s.uses) return false;
+  }
+  return true;
+}
+
+function cardHTML(s){
+  const p = PLAT[s.platform] || PLAT.claude;
+  const nameHtml = s.cmd ? `<span class="cmd">/</span>${esc(s.name)}` : esc(s.name);
+  const freqPill = s.core
+    ? `<span class="pill core">есть следы</span>`
+    : `<span class="pill aux">нет данных</span>`;
+  const usesPill = s.uses ? `<span class="pill uses" title="Чтения и вызовы за 90 дней, включая аудит">↳ ${s.uses}×</span>` : "";
+  const updPill = s.updatable ? '<span class="pill upd">'+esc(s.installed)+' → '+esc(s.latest)+'</span>' : "";
+  const src = '<span class="src">'+esc(s.source)+'</span>';
+  return `<article class="card${s.core?' star':''}" data-name="${esc(s.name)}">
+    <div class="card-top">
+      <span class="name mono">${nameHtml}</span>
+      <span class="spacer"></span>
+      ${usesPill}
+      <span class="pill ${p.cls}">${p.lab}</span>
+      ${freqPill}
+    </div>
+    <p class="desc">${esc(s.desc||"")}</p>
+    <p class="when">${s.when?`<b>ГДЕ</b> ${esc(s.when)}`:""}</p>
+    <p class="how">${s.how?`<b>${s.example?"ПРИМЕР":"КАК"}</b> ${esc(s.how)}`:""}</p>
+    ${s.match?'<p class="when"><b>СВЕРКА</b> '+esc(s.match)+'</p>':""}
+    ${s.comparison?'<p class="study">'+esc(s.comparison)+'</p>':""}
+    ${s.methods?.length?'<details><summary>Методики · '+s.methods.length+'</summary>'+esc(s.methods.join(', '))+'</details>':''}
+    <div class="card-foot">${s.installed?'<span class="pill">'+esc(s.installed)+'</span>':''}${src}${updPill}</div>
+  </article>`;
+}
+
+function esc(t){ return String(t).replace(/[&<>"]/g, c=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c])); }
+
+function render(){
+  const list = SK.filter(passes);
+  const out = $("out");
+  if(!list.length){ out.innerHTML=""; $("empty").style.display="block"; }
+  else $("empty").style.display="none";
+
+  if(state.sort==="cat"){
+    const groups = {};
+    list.forEach(s=>{ (groups[s.cat]=groups[s.cat]||[]).push(s); });
+    out.innerHTML = catOrder.filter(id=>groups[id]).map(id=>{
+      const c = catMap[id];
+      const cards = groups[id].sort((a,b)=>(b.core-a.core)||a.name.localeCompare(b.name)).map(cardHTML).join("");
+      return `<section class="cat" id="cat-${id}">
+        <div class="cat-head"><span class="cat-emoji">${c.emoji}</span>
+          <span class="cat-title">${esc(c.title)}</span>
+          <span class="cat-desc">— ${esc(c.desc)}</span>
+          <span class="cat-n">${groups[id].length}</span></div>
+        <div class="grid">${cards}</div></section>`;
+    }).join("");
+  } else {
+    const cmp = {
+      core: (a,b)=>(b.core-a.core)||a.name.localeCompare(b.name),
+      uses: (a,b)=>(state.status.has("study")?(a.study.rank-b.study.rank):(b.uses-a.uses))||a.name.localeCompare(b.name),
+      name: (a,b)=>a.name.localeCompare(b.name),
+    }[state.sort] || ((a,b)=>a.name.localeCompare(b.name));
+    out.innerHTML = `<div class="grid">${[...list].sort(cmp).map(cardHTML).join("")}</div>`;
+  }
+
+  if(state.q) highlightAll();
+  updateCount(list.length);
+  renderActiveChips();
+  syncControls();
+}
+function updateCount(n){
+  const total = SK.length;
+  $("count").textContent = n===total ? `${total} скиллов` : `найдено: ${n} / ${total}`;
+  const nf = countActive();
+  $("railCount").textContent = nf ? `${nf} акт.` : "";
+}
+function countActive(){ return FSETS.reduce((n,k)=>n+state[k].size,0)+(state.q?1:0); }
+
+function renderActiveChips(){
+  const chips = [];
+  if(state.q) chips.push({k:"q", v:"", lab:`поиск: "${state.q}"`});
+  const add=(set,key,fmt)=>set.forEach(v=>chips.push({k:key,v,lab:fmt(v)}));
+  add(state.cats,"cats",v=>catMap[v]?.title||v);
+  add(state.plats,"plats",v=>PLAT[v]?.lab||v);
+  add(state.freq,"freq",v=>v==="core"?"есть следы":"нет данных");
+  add(state.types,"types",v=>v==="cmd"?"ручной вызов":"прочие");
+  add(state.srcs,"srcs",v=>v);
+  add(state.status,"status",v=>v==="study"?"Топ-20":v==="copies"?"Сравнение копий":v==="upd"?"есть обновление":v==="project"?"только в проектах":"нет данных за 90 дней");
+  $("activeChips").innerHTML = chips.map(c=>
+    `<span class="achip" data-k="${c.k}" data-v="${esc(c.v)}">${esc(c.lab)} <span class="x">×</span></span>`).join("");
+}
+
+function syncControls(){
+  document.querySelectorAll('.opt input').forEach(inp=>{
+    inp.checked = state[inp.dataset.key].has(inp.value);
+  });
+  $("qMine").setAttribute("aria-pressed", state.freq.has("core") && state.freq.size===1);
+  $("qCmd").setAttribute("aria-pressed", state.types.has("cmd") && state.types.size===1);
+  $("q").value = state.q;
+  $("sort").value = state.sort;
+}
+
+// ---- highlight ----
+function highlightAll(){
+  const q = state.q;
+  document.querySelectorAll('.card .name, .card .desc, .card .when').forEach(el=>{
+    walk(el, q);
+  });
+}
+function walk(node, q){
+  node.childNodes.forEach(ch=>{
+    if(ch.nodeType===3){
+      const i = ch.nodeValue.toLowerCase().indexOf(q);
+      if(i>=0){
+        const span=document.createElement('span');
+        span.innerHTML = esc(ch.nodeValue.slice(0,i))+'<mark>'+esc(ch.nodeValue.slice(i,i+q.length))+'</mark>'+esc(ch.nodeValue.slice(i+q.length));
+        ch.replaceWith(...span.childNodes);
+      }
+    } else if(ch.nodeType===1 && ch.tagName!=="MARK"){ walk(ch,q); }
+  });
+}
+
+// ---- events ----
+$("q").addEventListener("input", e=>{ state.q=e.target.value.trim().toLowerCase(); render(); });
+$("sort").addEventListener("change", e=>{ state.sort=e.target.value; render(); });
+document.querySelectorAll('.opt input').forEach(inp=>{
+  inp.addEventListener("change", ()=>{
+    const set = state[inp.dataset.key];
+    inp.checked ? set.add(inp.value) : set.delete(inp.value);
+    render();
+  });
+});
+$("qMine").addEventListener("click", ()=>{
+  const on = $("qMine").getAttribute("aria-pressed")==="true";
+  state.freq.clear(); if(!on) state.freq.add("core"); render();
+});
+$("qCmd").addEventListener("click", ()=>{
+  const on = $("qCmd").getAttribute("aria-pressed")==="true";
+  state.types.clear(); if(!on) state.types.add("cmd"); render();
+});
+$("reset").addEventListener("click", ()=>{
+  state.q=""; FSETS.forEach(k=>state[k].clear()); render();
+});
+$("activeChips").addEventListener("click", e=>{
+  const chip = e.target.closest(".achip"); if(!chip) return;
+  const k=chip.dataset.k, v=chip.dataset.v;
+  if(k==="q") state.q=""; else state[k].delete(v);
+  render();
+});
+$("railToggle").addEventListener("click", ()=> $("rail").classList.toggle("collapsed"));
+document.addEventListener("keydown", e=>{
+  if(e.key==="/" && document.activeElement!==$("q")){ e.preventDefault(); $("q").focus(); }
+  if(e.key==="Escape" && document.activeElement===$("q")){ state.q=""; $("q").blur(); render(); }
+});
+
+$("footMeta").innerHTML = `<b>${SK.length}</b> скиллов · <b>${META.counts?.core||0}</b> со следами · только Claude <b>${META.counts?.claude||0}</b> · только Codex <b>${META.counts?.codex||0}</b> · оба <b>${META.counts?.both||0}</b>`
+  + (nUpd?` · 🔄 <b>${nUpd}</b> к обновлению`:"");
+
+
+render();
+</script>
+</body>
+</html>
